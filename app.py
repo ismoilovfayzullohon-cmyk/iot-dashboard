@@ -1,13 +1,14 @@
 import os
 import logging
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from mqtt_store import TelemetryStore, TOPICS
 app = Flask(__name__)
 store = TelemetryStore(TOPICS)
 logging.basicConfig(level=logging.INFO)
 
 @app.route("/")
-def index(): return "IoT Dashboard OK"
+def index(): return render_template('dashboard.html')
+
 @app.route("/api/telemetry")
 def telemetry(): return jsonify(store.get_snapshot())
 
