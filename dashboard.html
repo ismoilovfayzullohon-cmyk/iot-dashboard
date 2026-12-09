@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+        }
+        .dashboard {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            max-width: 600px;
+        }
+        .status {
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            color: #333;
+        }
+        .card {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .card h2 {
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: #333;
+        }
+        .card p {
+            font-size: 0.9em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="status">
+            <span id="status">MQTT Connection Status: <span id="status-text">Connecting...</span></span>
+        </div>
+        <div id="sensor-cards"></div>
+        <script>
+            async function updateDashboard() {
+                try {
+                    const response = await fetch('/api/telemetry');
+                    const data = await response.json();
+                    const statusText = data.connected ? 'Connected' : 'Disconnected';
+                    document.getElementById('status-text').textContent = statusText;
+                    const sensorCards = document.getElementById('sensor-cards');
+                    sensorCards.innerHTML = '';
+                    for (const [topic, sensor] of Object.entries(data.sensors)) {
+                        const card = document.createElement('div');
+                        card.classList.add('card');
+                        card.innerHTML = `
+                            <h2>${topic}</h2>
+                            <p>Value: ${sensor.value}</p>
+                            <p>Updated At: ${sensor.updated_at}</p>
+                        `;
+                        sensorCards.appendChild(card);
+                    }
+                } catch (error) {
+                    console.error('Error fetching telemetry data:', error);
+                }
+            }
+            setInterval(updateDashboard, 2000);
+            updateDashboard();
+        </script>
+    </div>
+</body>
+</html>
