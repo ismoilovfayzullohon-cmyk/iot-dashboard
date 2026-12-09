@@ -1,12 +1,16 @@
 import os
+import logging
 from flask import Flask, jsonify
 from mqtt_store import TelemetryStore, TOPICS
 app = Flask(__name__)
 store = TelemetryStore(TOPICS)
+logging.basicConfig(level=logging.INFO)
+
 @app.route("/")
 def index(): return "IoT Dashboard OK"
 @app.route("/api/telemetry")
 def telemetry(): return jsonify(store.get_snapshot())
+
 def start_mqtt():
     try:
         import paho.mqtt.client as mqtt
@@ -19,10 +23,15 @@ def start_mqtt():
         store.set_connected(ok)
         if ok:
             for t in store.topics: c.subscribe(t)
+            logging.info(f"Connected to broker at {host}:{port}")
+        else:
+            logging.error(f"Failed to connect to broker at {host}:{port}. Reason: {mqtt.connack_string(rc)}")
     def on_disconnect(c, u, f_or_rc, rc=None, p=None):
         store.set_connected(False)
+        logging.info(f"Disconnected from broker at {host}:{port}")
     def on_message(c, u, msg):
         store.process_message(msg.topic, msg.payload)
+        logging.info(f"Received message on topic {msg.topic}: {msg.payload.decode('utf-8', errors='replace')}")
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     c.on_connect = on_connect
     c.on_disconnect = on_disconnect
@@ -31,9 +40,11 @@ def start_mqtt():
     try:
         c.connect_async(host, port, keepalive=60)
         c.loop_start()
-    except Exception:
+    except Exception as e:
         store.set_connected(False)
+        logging.error(f"Failed to start MQTT client: {e}")
     return c
+
 if os.environ.get("DISABLE_MQTT") != "1":
     start_mqtt()
 if __name__ == "__main__":
